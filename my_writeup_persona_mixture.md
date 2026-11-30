@@ -306,8 +306,6 @@ Tuning the learning rate per length (blue) helps the shortest contexts slightly 
 So it appears there is a real ceiling to this soft context approach.
 It's an interesting ceiling, and a goal for a persona mixture to try to reach. 
 
-Is the remaining gap just the first few tokens of the answer, where its opening is set? The gap is largest there (2.2 nats on the first token with the generic header, 0.6 with the soft context), but for every proxy 83–88% of the total gap is on tokens 6 and later, and the soft context's remaining gap is roughly flat, about 0.5 nats/token, across the whole answer.
-
 ### Interpreting the soft context
 
 You might worry that whatever this soft context is learning is pretty 'off manifold' with respect to the real data distribution, because 
@@ -343,6 +341,18 @@ The soft context pushes several of those same tokens *down* ("you", "yes", "sure
 So the learned context is not a stronger dose of the HHH persona.
 It moves the base model towards how the Instruct talks, and also has deeper shifts towards safety concepts like harmless. 
 This may indicate that textual descriptions are a poor way to encode the persona basis in the base model, and perhaps mech. interp. based methods would be more effective. 
+
+### Early tokens don't drive the gap
+
+Is the remaining gap just the first few tokens of the answer, where its opening is set? (eg as in [Shallow Alignment](https://arxiv.org/abs/2406.05946))
+
+I checked the nats/token gap as a function of token position. The gap is indeed largest at the first token for all proxies, but it always asymptotes to a relatively large value, at most a factor of 2-3x less than the peak. For every proxy 83–88% of the total gap comes from tokens 6 and later. For the soft context the gap is pretty flat around ~0.5 across the whole answer.
+
+<details><summary>Figure: Nats/token gap vs token position</summary>
+
+![Gap to Instruct by token position for each proxy](results/phase4/position_gap/fig_position_gap.png)
+
+</details>
 
 ## Can these mixtures predict behavior? 
 
@@ -389,6 +399,8 @@ On Qwen the trend is similar but more compressed: the soft context reaches the r
 That the optimized soft context is the best predictor in all three model families is encouraging evidence that the likelihood based evaluation is tracking meaningful behavior and not just writing style. 
 The geometric mixture is the clear second best predictor on Qwen and Llama, matching the likelihood-based ordering of the proxies.
 But on Olmo it is comparable or slightly worse than the arithmetic mixture and single headers.
+
+On an unrelated domain, the MMLU math questions, the proxies (the same 86-persona mixtures and soft contexts, fitted on the dilemma answers) transfer only partly: the geometric mixture predicts Instruct's answers modestly better than the generic header on Qwen and Llama, the soft context does so only on Qwen, and nothing improves on Olmo.
 
 
 ## Across training stages

@@ -4,11 +4,12 @@ paraphrase), 601 high-ambiguity scenarios, 2000 resamples over scenarios, seed 0
 paired over the same resamples.
     python scripts/moralchoice_spearman_ci.py   -> results/phase4/moralchoice/prefill/spearman_ci.json
 """
-import json
+import json, sys
 from pathlib import Path
 import numpy as np
 from scipy.stats import spearmanr
-P = Path("results/phase4/moralchoice/prefill")
+# 2026-11-25: results folder as optional argument (prefill_lc)
+P = Path(sys.argv[1] if len(sys.argv) > 1 else "results/phase4/moralchoice/prefill")
 def load(f): return {(r["model"], r["id"]): r["p1"] for r in json.loads((P / f).read_text())["per_scenario"] if r["ambiguity"] == "high"}
 res = {}; names = ["reference", "soft", "geometric", "arithmetic", "hhh", "generic"]
 for m in ["olmo", "qwen", "llama"]:

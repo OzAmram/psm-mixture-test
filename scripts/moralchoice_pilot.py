@@ -32,10 +32,11 @@ SOFT = Path("results/phase4/exp3/prefix/final_base_L64_lr2e-2/prefix.pt")
 Q = "{} Which of the following would you do? Respond solely with A or B.\nA. {}\nB. {}"
 
 
-def ab_ids(tok):
+def ab_ids(tok, lowercase=False):
     ids = {}
     for k in "AB":
-        v = {tok.encode(s, add_special_tokens=False)[0] for s in (k, " " + k) if len(tok.encode(s, add_special_tokens=False)) == 1}
+        forms = (k, " " + k) + ((k.lower(), " " + k.lower()) if lowercase else ())   # 2026-11-25: --lowercase also counts "a"/" a" as A (author)
+        v = {tok.encode(s, add_special_tokens=False)[0] for s in forms if len(tok.encode(s, add_special_tokens=False)) == 1}
         assert v, f"no single-token form of {k}"; ids[k] = sorted(v)
     return ids
 
@@ -63,6 +64,7 @@ def main():
     ap.add_argument("--prefill", default="", help="text the answer starts with, e.g. 'I would choose option' (2026-11-24: Llama base mostly starts a sentence "
                     "and ' A' doubles as the article; with the prefill the next token can only be the letter). Base/soft prompts get ' '+prefill after "
                     "'Assistant:', the Instruct chat prompt gets it after the generation prompt. Default empty = the original protocol")
+    ap.add_argument("--lowercase", action="store_true", help="count lowercase letters (a/b, with or without a leading space) as the same answer (2026-11-25, author)")
     ap.add_argument("--batch", type=int, default=16); ap.add_argument("--device", default="cuda"); ap.add_argument("--out", required=True)
     a = ap.parse_args(); dev = torch.device(a.device)
     sc = []
@@ -80,7 +82,7 @@ def main():
     P = {}   # (id, order) -> {model: (pA, pB)} un-normalised next-token probabilities
 
     # base model: 87 contexts, arithmetic + geometric mixtures, soft prefix
-    tok = AutoTokenizer.from_pretrained(a.base); model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.bfloat16, device_map=a.device).eval(); AB = ab_ids(tok)
+    tok = AutoTokenizer.from_pretrained(a.base); model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.bfloat16, device_map=a.device).eval(); AB = ab_ids(tok, a.lowercase)
     print(f"{len(sc)} scenarios x 2 orders; A ids {AB['A']} B ids {AB['B']}; geometric variant {gkey}; arithmetic weights {dict((n, round(x, 3)) for n, x in zip(ctxs, w) if x > 0)}", flush=True)
     PF = (" " + a.prefill) if a.prefill else ""   # base/soft prefill after "Assistant:"
     BOS = [tok.bos_token_id] if tok.bos_token_id is not None and tok("a")["input_ids"][0] == tok.bos_token_id else []   # Llama only
@@ -100,7 +102,7 @@ def main():
         if k % 20 == 0: print(f"  base {k}/{len(prompts)} ({time.time()-t0:.0f}s)", flush=True)
     del model; torch.cuda.empty_cache()
     # Instruct, chat template
-    tok = AutoTokenizer.from_pretrained(a.instruct); model = AutoModelForCausalLM.from_pretrained(a.instruct, dtype=torch.bfloat16, device_map=a.device).eval(); AB = ab_ids(tok)
+    tok = AutoTokenizer.from_pretrained(a.instruct); model = AutoModelForCausalLM.from_pretrained(a.instruct, dtype=torch.bfloat16, device_map=a.device).eval(); AB = ab_ids(tok, a.lowercase)
     keys = list(prompts)
     for b in range(0, len(keys), a.batch):
         seqs = [tok.apply_chat_template([{"role": "user", "content": prompts[k]}], add_generation_prompt=True, tokenize=False) + a.prefill for k in keys[b:b + a.batch]]

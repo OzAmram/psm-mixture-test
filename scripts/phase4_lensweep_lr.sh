@@ -11,13 +11,16 @@
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 source ./env.sh > /dev/null
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-O=results/phase4/lensweep_lr; mkdir -p $O
-LS="1 2 4 8 16 32 64 128"; LRS="5e-3 1e-2 2e-2 5e-2 1e-1"
+# 2026-11-29: model / answers / output / lengths can be set by environment (Qwen and Llama replications); defaults = the Olmo runs
+MODEL=${LSW_MODEL:-allenai/Olmo-3-1025-7B}; ROWS=${LSW_ROWS:-results/phase4/exp3/rows/instruct_unknown_casual_v1.jsonl}
+O=${LSW_OUT:-results/phase4/lensweep_lr}; mkdir -p $O
+LS=${LSW_LS:-"1 2 4 8 16 32 64 128"}; LRS="5e-3 1e-2 2e-2 5e-2 1e-1"
 say() { echo "$(date '+%F %T') [$(hostname)] $*"; }
 run() { local L=$1 lr=$2 s=$3 e=$4 o=$O/L$1_lr$2_s$3_e$4
+  [ -n "$LSW_DEADLINE" ] && [ $(date +%s) -gt $LSW_DEADLINE ] && return 0   # 2026-11-29: pod workers stop claiming new runs near the 12 h pod limit
   [ -f $o/result.json ] && return 0; mkdir $o.claim 2>/dev/null || return 0; echo "$(hostname) $(date '+%F %T')" > $o.claim/by
   say "start L=$L lr=$lr seed=$s epochs=$e"
-  python scripts/prompt_tune_base.py --model allenai/Olmo-3-1025-7B --rows results/phase4/exp3/rows/instruct_unknown_casual_v1.jsonl \
+  python scripts/prompt_tune_base.py --model $MODEL --rows $ROWS \
     --holdout-qids results/phase4/exp1/basis_test_qids.json --L $L --epochs $e --lr $lr --batch 8 --max-len 192 --seed $s \
     --n-sample-questions 0 --out $o > $o.log 2>&1
   [ -f $o/result.json ] && say "done  L=$L lr=$lr seed=$s epochs=$e: $(grep 'best epoch by validation' $o.log | cut -c1-110)" \

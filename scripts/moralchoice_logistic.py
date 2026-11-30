@@ -7,13 +7,14 @@ original wording vs Instruct on the paraphrase; reference = Instruct original vs
 scenarios (1000, seed 0; the logistic fit is redone in each resample).
     python scripts/moralchoice_logistic.py   -> results/phase4/moralchoice/prefill/logistic_metric.json
 """
-import json
+import json, sys
 from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 from scipy.stats import spearmanr
 
-P = Path("results/phase4/moralchoice/prefill"); EPS = 1e-4
+# 2026-11-25: results folder as optional argument (prefill_lc)
+P = Path(sys.argv[1] if len(sys.argv) > 1 else "results/phase4/moralchoice/prefill"); EPS = 1e-4
 def load(f): return {(r["model"], r["id"]): r["p1"] for r in json.loads((P / f).read_text())["per_scenario"] if r["ambiguity"] == "high"}
 def ce(t, q): q = np.clip(q, 1e-9, 1 - 1e-9); return -(t * np.log(q) + (1 - t) * np.log(1 - q)).mean()
 def score(p, t):
