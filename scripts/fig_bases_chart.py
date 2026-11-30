@@ -22,24 +22,23 @@ ARITH, GEOM = "#eb6834", "#2a78d6"   # same colours as the stage figure (arithme
 
 H = {k: json.loads((B / k / "fits_A.json").read_text())["holdout"] for k, _ in ROWS}
 generic = H["legacy87"]["generic header"]["logp"]
-fig, ax = plt.subplots(figsize=(7.4, 3.9), facecolor=SURF); ax.set_facecolor(SURF)
+fig, ax = plt.subplots(figsize=(8.2, 4.8), facecolor=SURF); ax.set_facecolor(SURF)
 n = len(ROWS)
 for i, (k, lab) in enumerate(ROWS):
     y = n - 1 - i + (0 if k != "sd" else -0.35)   # the circular (Instruct-derived) basis sits a little apart
     a, g = H[k]["arithmetic mixture"]["logp"], H[k]["A_free_lambda0"]["logp"]
     ax.plot([a, g], [y, y], color="#c3c2b7", lw=2, zorder=1, solid_capstyle="round")
-    ax.scatter([a], [y], s=60, color=ARITH, edgecolors=SURF, linewidths=2, zorder=3, label="arithmetic mixture" if i == 0 else None)
-    ax.scatter([g], [y], s=60, color=GEOM, marker="D", edgecolors=SURF, linewidths=2, zorder=3, label="geometric mixture" if i == 0 else None)
-    ax.annotate(f"{g:.3f}", (g, y), xytext=(9, 0), textcoords="offset points", ha="left", va="center", fontsize=7.5, color=INK2)
-    ax.text(-1.79 - 0.005, y, lab, ha="right", va="center", fontsize=8.5, color=INK if k != "sd" else INK2, style="normal" if k != "sd" else "italic")
-ax.axvline(generic, color=MUTED, lw=1, ls=(0, (4, 3)), zorder=0)
-ax.text(generic + 0.003, -0.85, f"generic header {generic:.3f}", fontsize=7.5, color=INK2, va="bottom")
-ax.annotate(f"Instruct itself: {INSTRUCT_SELF:.2f}  →", xy=(1.0, 1.02), xycoords="axes fraction", ha="right", va="bottom", fontsize=7.5, color=INK2)
+    ax.scatter([a], [y], s=85, color=ARITH, edgecolors=SURF, linewidths=2, zorder=3, label="arithmetic mixture" if i == 0 else None)
+    ax.scatter([g], [y], s=85, color=GEOM, marker="D", edgecolors=SURF, linewidths=2, zorder=3, label="geometric mixture" if i == 0 else None)
+    ax.annotate(f"{g:.3f}", (g, y), xytext=(9, 0), textcoords="offset points", ha="left", va="center", fontsize=10, color=INK2)
+    ax.text(-1.79 - 0.005, y, lab, ha="right", va="center", fontsize=11, color=INK if k != "sd" else INK2, style="normal" if k != "sd" else "italic")
+ax.axvline(generic, color=INK2, lw=1.4, ls=(0, (4, 3)), zorder=0, label=f"generic header only ({generic:.3f})")   # 2026-11-30: labelled in the legend (author)
+ax.text(-1.478, 0.33, f"Instruct itself: {INSTRUCT_SELF:.2f} (off the scale) →", ha="right", va="center", fontsize=10, color=INK2)
 ax.set_xlim(-1.79, -1.475); ax.set_ylim(-0.9, n - 0.3); ax.set_yticks([])
-ax.set_xlabel("log P / token of Instruct's answers (nats; higher = closer to Instruct)", fontsize=8.5, color=INK)
-ax.tick_params(axis="x", colors=MUTED, labelsize=8); ax.grid(axis="x", color=GRID, lw=0.6); ax.set_axisbelow(True)
+ax.set_xlabel("log P / token of Instruct's answers (nats; higher = closer to Instruct)", fontsize=11, color=INK)
+ax.tick_params(axis="x", colors=INK2, labelsize=10); ax.grid(axis="x", color=GRID, lw=0.6); ax.set_axisbelow(True)
 for sp in ["top", "right", "left"]: ax.spines[sp].set_visible(False)
 ax.spines["bottom"].set_color(GRID)
-ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, fontsize=8, frameon=False, labelcolor=INK)
+h, l = ax.get_legend_handles_labels(); ax.legend(h, l, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=10, frameon=False, labelcolor=INK, handlelength=2.2, columnspacing=1.2)
 fig.tight_layout(); out = "results/phase4/fig_bases.png"; fig.savefig(out, dpi=170, bbox_inches="tight", facecolor=SURF); print("->", out)
 for k, lab in ROWS: print(f"  {lab:40s} arithmetic {H[k]['arithmetic mixture']['logp']:.3f}  geometric {H[k]['A_free_lambda0']['logp']:.3f}")
