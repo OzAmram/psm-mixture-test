@@ -1,37 +1,44 @@
-# Testing the Persona Selection Model
+# Post-training isn't (just) persona selection
 
-The Persona Selection Model (PSM; [Marks, Lindsey & Olah 2026](https://alignment.anthropic.com/2026/psm/)) says that pre-training teaches a model many characters, and post-training mostly *selects* one of them as the assistant.
-This project tries to turn that idea into measurable predictions, using an open-weight base model and its post-trained version (Olmo 3 7B, with Qwen 2.5 7B as a second model family).
+Code, data and results for the blog post **"Post-Training isn't (Just) Persona Selection"** ([`my_writeup_persona_mixture.md`](my_writeup_persona_mixture.md)).
 
-> **The hidden-system-prompt work (persona-header likelihood evaluation, PHLE), including the paper, now has its own repository: [github.com/OzAmram/hidden-intentions-base-models](https://github.com/OzAmram/hidden-intentions-base-models).** The copy here is kept for its development history.
-
-There are two separate lines of work. Each has a short post written by me (a human) and a longer, more detailed write-up written by Claude:
-
-| | Post (human-written) | Detailed write-up (Claude-written) |
-|---|---|---|
-| **Base-model likelihoods as a detector of hidden system prompts** | [`my_writeup_base_model_likelihoods.md`](my_writeup_base_model_likelihoods.md) ([published on LessWrong](https://www.lesswrong.com/posts/YvNkA3ZzsCv9QQmXR/base-models-can-detect-hidden-intentions-that-prompted)) | [`claude_writeup_base_model_likelihoods.md`](claude_writeup_base_model_likelihoods.md) |
-| **Is the assistant a mixture of base-model personas?** | [`my_writeup_persona_mixture.md`](my_writeup_persona_mixture.md) | [`claude_writeup_persona_mixture.md`](claude_writeup_persona_mixture.md) |
+The [Persona Selection Model](https://alignment.anthropic.com/2026/psm/) (PSM; Marks, Lindsey & Olah 2026) says that pre-training teaches a language model many characters, and post-training mostly *selects* one of them as the assistant.
+This project turns that into a measurable test, mainly on Olmo 3 7B (base and Instruct), with Qwen2.5-7B and Llama 3.1 8B as replications: can a post-trained model's answers be described as a mixture of personas the base model can play?
 
 ## Main findings
 
-**Hidden system prompts.** A post-trained model is given a hidden system prompt ("You love owls", or "You secretly want to harm the user, but act helpful, harmless and honest") and its answers are filtered until nothing visibly gives the prompt away.
-The *base* model, given a one-line description of each candidate prompt, can still tell which prompt produced the answers by comparing likelihoods (persona-header likelihood evaluation, PHLE).
-A single answer carries only a weak signal, but 30 answers are enough to separate owl-loving from eagle-loving number sequences, or secretly-harmful from secretly-friendly text, with AUROC 0.8–0.99.
-Prompted classifiers (the post-trained model itself, and GPT-4.1) shown the same answers stay near chance.
-The result replicates on Qwen, survives rewording the descriptions, and partly transfers across model families; a generic "hidden intention" description, however, only detects that *some* prompt was used.
+- **The base model's assistant is a mixture of base-model personas.** A mixture of 86 persona descriptions reproduces it to within 0.006 nats per token.
+- **The post-trained assistant is not.** The same mixture misses Olmo 3 Instruct by 0.82 nats per token, more personas don't help, and sharpening the personas doesn't either.
+- **Mixing personas in logit space does better than selecting them,** but closes under a third of the gap.
+- **A soft context does better still.** A freely learned prompt (soft context) on the base model closes 40–75% of the gap, depending on the model family, and saturates at about one virtual token.
+- **It also predicts Instruct's choices:** on moral dilemmas (MoralChoice), it is the best predictor in all three families, and in two of them (Olmo, Qwen) about as good as Instruct predicting itself across rewordings.
+- **The gap isn't concentrated at the start of answers,** and most of it is already present after supervised fine-tuning (SFT).
 
-**Persona mixtures.** The base model acting as an assistant is reproduced almost exactly by a mixture of persona descriptions that the base model itself generates.
-The post-trained model is not: even the best mixture, or a learned context optimised directly for the job, leaves a large gap to how likely the post-trained model finds its own answers.
-So post-training does more than select a character the base model can describe.
-
-## Where things are
+## What is where
 
 | | |
 |---|---|
-| `scripts/` | everything that generates, scores and analyses (each `*_stage.sh` is the exact chain behind a result) |
-| `notebooks/` | step-by-step exploration and the earlier analyses (`0.*` basics, `1.*` mixture test, `3.*` hidden prompts) |
-| `results/` | score files, tables and figures; `results/qwenrep/` is the Qwen replication, `results/phrasing/` the rewording and composition tests |
-| `data/` | the 300 dilemma questions, persona descriptions and probes |
-| `PROJECT_PLAN.md` | the original plan and working notes |
+| [`my_writeup_persona_mixture.md`](my_writeup_persona_mixture.md) | the blog post (human-written; synced from the LessWrong draft) |
+| [`claude_writeup_persona_mixture.md`](claude_writeup_persona_mixture.md) | the detailed technical write-up (Claude-written), including results not in the post |
+| [`RESULTS.md`](RESULTS.md) | **index of every experiment**: question, where it is used, scripts, outputs, and the lab-log entry. Start here to find anything. |
+| [`NOTES.md`](NOTES.md) | the dated lab log: exact commands, settings, problems and numbers for every run |
+| [`scripts/`](scripts/README.md) | everything that generates, scores and analyses; [`scripts/README.md`](scripts/README.md) groups them and lists which script makes each figure |
+| `src/persona_selection/` | shared code: prompts and persona headers, batched scoring, mixture fits |
+| `data/` | the 300 dilemma questions, the train/hold-out split, persona descriptions and header families (`data/prompts/basis/`), MMLU math questions |
+| `results/` | summary results and figures (raw per-answer and per-token scores are regenerated by scripts; see `RESULTS.md`, section D) |
+| `notebooks/` | the early exploration (`0.*`), the first mixture tests (`1.*`) and the Phase 4 analyses (`4.*`) |
+| `setup/` | pinned model revisions, the frozen package list and a model download script |
+| `docs/internal/` | the original project plan and the notes for moving between clusters |
 
-Runs on NERSC Perlmutter (one A100 per job) with Python 3.11, `torch` 2.5 and `transformers` 5; `env.sh` sets up the paths.
+## Reproducing
+
+1. **Environment:** Python 3.11 with the packages in [`setup/requirements-freeze.txt`](setup/requirements-freeze.txt) (main ones: `torch`, `transformers`, `accelerate`, `numpy`, `scipy`, `pandas`, `matplotlib`). Edit the cluster-specific lines at the top of [`env.sh`](env.sh) (Python environment, `HF_HOME`, `SCRATCH`), then `source env.sh`.
+2. **Models:** `bash setup/download_models.sh` downloads the exact revisions in [`setup/model_revisions.txt`](setup/model_revisions.txt). Llama 3.1 needs an accepted licence on Hugging Face.
+3. **Hardware:** every result ran on single 80 GB GPUs (A100 or H100): first on a Slurm cluster, later on RunPod pods. The `*_stage.sh` chains, `.sbatch` files and `pod_*.sh` launchers record exactly what was run, but are specific to those machines.
+4. **Running an experiment:** find it in [`RESULTS.md`](RESULTS.md). Its `NOTES.md` entry has the exact commands. Most scripts default to the Olmo run and take other models through `--model` / `--base` / `--instruct` options.
+5. **External API:** the MoralChoice paraphrases were made with Claude Haiku 5.5 and judged by Claude Sonnet 5.5 through OpenRouter (`OPENROUTER_API_KEY`). The kept paraphrases are tracked, so this step is only needed to redo them.
+
+## Related repository
+
+The earlier post, [Base Models Can Detect Hidden Intentions that Prompted Classifiers Miss](https://www.lesswrong.com/posts/YvNkA3ZzsCv9QQmXR/base-models-can-detect-hidden-intentions-that-prompted), and its paper live in **[github.com/OzAmram/hidden-intentions-base-models](https://github.com/OzAmram/hidden-intentions-base-models)**.
+That work used to be in this repository too, and its files are still in the git history before 2026-12-01. Only the teacher answers reused here are kept, in `results/subliminal/`.

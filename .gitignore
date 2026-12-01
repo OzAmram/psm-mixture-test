@@ -26,3 +26,8 @@ slurm-*.out
 .claude/settings.local.json
 logs/
 *.swp
+
+# Not for this repository (2026-12-01): third-party paper PDFs, private agent instructions, LaTeX build leftovers of the sister repo's paper
+*.pdf
+persona_geom_mixture.md
+paper/
