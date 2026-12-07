@@ -42,3 +42,7 @@ This project turns that into a measurable test, mainly on Olmo 3 7B (base and In
 
 The earlier post, [Base Models Can Detect Hidden Intentions that Prompted Classifiers Miss](https://www.lesswrong.com/posts/YvNkA3ZzsCv9QQmXR/base-models-can-detect-hidden-intentions-that-prompted), and its paper live in **[github.com/OzAmram/hidden-intentions-base-models](https://github.com/OzAmram/hidden-intentions-base-models)**.
 That work used to be in this repository too, and its files are still in the git history before 2026-12-01. Only the teacher answers reused here are kept, in `results/subliminal/`.
+
+## Licence
+
+MIT; see [`LICENSE`](LICENSE). Third-party data keeps its own licence: MoralChoice (CC BY 4.0) and MMLU (MIT); model weights are under their providers' licences.

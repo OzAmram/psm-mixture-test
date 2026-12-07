@@ -7,6 +7,7 @@ name = "persona_selection"
 version = "0.1.0"
 description = "Persona Selection: is post-training just conditioning? Mixture-of-personas fit to base vs. instruct models."
 requires-python = ">=3.11"
+license = { text = "MIT" }
 dependencies = [
     "torch",
     "transformers",
